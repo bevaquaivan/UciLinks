@@ -10,12 +10,13 @@
 export const ADMIN_EMAIL = "bevaquaivan@gmail.com";
 
 export const firebaseConfig = {
-  apiKey: "PEGA_TU_API_KEY",
-  authDomain: "PEGA_TU_PROJECT_ID.firebaseapp.com",
-  projectId: "PEGA_TU_PROJECT_ID",
-  storageBucket: "PEGA_TU_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "PEGA_TU_SENDER_ID",
-  appId: "PEGA_TU_APP_ID"
+  apiKey: "AIzaSyAK85_3rW7oAbA7P2ub5xjoqezrAoUIYig",
+  authDomain: "ucilinks-5aacd.firebaseapp.com",
+  projectId: "ucilinks-5aacd",
+  storageBucket: "ucilinks-5aacd.firebasestorage.app",
+  messagingSenderId: "775335659096",
+  appId: "1:775335659096:web:40ea3628c3808279072c2d",
+  measurementId: "G-4VS4Z7TMJ9"
 };
 
 export function isFirebaseConfigured() {
