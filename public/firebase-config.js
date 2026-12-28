@@ -7,7 +7,11 @@
  * 3. Activá Authentication -> Google y Cloud Firestore (modo producción) + pegá firestore.rules.
  */
 
-export const ADMIN_EMAIL = "bevaquaivan@gmail.com";
+// Lista exacta de correos autorizados para entrar a /admin
+// Si querés sumar a alguien de confianza, agregá su Gmail acá y también en firestore.rules
+export const ADMIN_EMAILS = [
+  "bevaquaivan@gmail.com"
+];
 
 export const firebaseConfig = {
   apiKey: "AIzaSyAK85_3rW7oAbA7P2ub5xjoqezrAoUIYig",

@@ -1,5 +1,5 @@
 import {
-  ADMIN_EMAIL,
+  ADMIN_EMAILS,
   firebaseConfig,
   isFirebaseConfigured,
   DEFAULT_SITE_CONFIG,
@@ -737,7 +737,8 @@ async function bootAdmin() {
         return;
       }
 
-      if (user.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase() || !user.emailVerified) {
+      const allowed = ADMIN_EMAILS.map((e) => e.toLowerCase());
+      if (!user.email || !allowed.includes(user.email.toLowerCase()) || !user.emailVerified) {
         await authPkg.signOut(auth);
         showAuthError(`La cuenta ${user.email || ""} no tiene permisos de administrador para Uciron Links.`);
         return;
