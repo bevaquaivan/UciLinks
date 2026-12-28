@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Uciron TCG — Links Oficiales</title>
+  <meta name="description" content="Links principales de la tienda Uciron TCG: tienda online, Instagram, comunidad de WhatsApp y sorteos en vivo en Ushuaia, Tierra del Fuego." />
+  <meta property="og:title" content="Uciron TCG — Links Oficiales" />
+  <meta property="og:description" content="Tienda online, comunidad Pokémon TCG de Tierra del Fuego y sorteos en vivo." />
+  <meta property="og:image" content="assets/banner-tienda.jpg" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#3e44fb" />
+
+  <link rel="icon" type="image/png" href="assets/logos/cirulo-logo-01.png" />
+
+  <!-- Tipografías oficiales de marca Uciron TCG: Marcellus (Albertus Nova web) + Alatsi -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Alatsi&family=Marcellus&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="lavender">
+  <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-2" aria-hidden="true"></div>
+
+  <main class="link-page">
+    <div class="link-shell">
+      <!-- Barra superior de acciones rápidas -->
+      <div class="shell-topbar">
+        <a href="/admin" class="icon-pill icon-pill-subtle" title="Panel de administración y estadísticas" aria-label="Ir al panel de administración">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </a>
+
+        <button type="button" id="sharePageBtn" class="icon-pill" title="Compartir página de links" aria-label="Compartir página de links">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+            <polyline points="16 6 12 2 8 6"></polyline>
+            <line x1="12" y1="2" x2="12" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Perfil principal -->
+      <header class="profile-header">
+        <div class="avatar-ring">
+          <img
+            id="profileAvatar"
+            src="assets/logos/cirulo-logo-01.png"
+            alt="Logo oficial Uciron TCG"
+            class="avatar-img"
+          />
+        </div>
+
+        <h1 id="profileHandle" class="profile-handle">@Uciron.tcg</h1>
+        <p id="profileBio" class="profile-bio">Links principales de la tienda Uciron TCG</p>
+
+        <!-- Aviso destacado opcional editable desde /admin -->
+        <div id="announcementPill" class="announcement-pill" hidden></div>
+
+        <!-- Íconos sociales superiores -->
+        <nav id="socialRow" class="social-row" aria-label="Redes sociales principales"></nav>
+      </header>
+
+      <!-- Lista de enlaces (destacado + botones) -->
+      <section id="linksContainer" class="links-stack" aria-label="Enlaces principales"></section>
+
+      <!-- Pie de marca -->
+      <footer class="page-footer">
+        <img
+          id="footerLogo"
+          src="assets/logos/logo-01.png"
+          alt="Uciron TCG"
+          class="footer-logo"
+        />
+        <p class="footer-location">Ushuaia · Tierra del Fuego</p>
+      </footer>
+    </div>
+  </main>
+
+  <!-- Toast de confirmación -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

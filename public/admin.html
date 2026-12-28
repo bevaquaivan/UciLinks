@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin & Estadísticas — Uciron Links</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="assets/logos/cirulo-logo-02-negativo.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Alatsi&family=Marcellus&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="admin-body">
+  <!-- Pantalla de acceso -->
+  <section id="authGate" class="auth-gate">
+    <div class="auth-card">
+      <img src="assets/logos/cirulo-logo-01.png" alt="Uciron TCG" class="auth-logo" />
+      <h1 class="auth-title">Panel Uciron Links</h1>
+      <p class="auth-subtitle">Estadísticas en tiempo real y editor de botones para <strong>links.ucirontcg.ar</strong></p>
+
+      <div id="firebasePendingNotice" class="notice-box" hidden>
+        <strong>Modo local / Firebase pendiente de vincular</strong>
+        <p>Todavía no pegaste tu <code>firebaseConfig</code> en <code>public/firebase-config.js</code>. Podés probar todo el panel en modo demo local ahora mismo.</p>
+      </div>
+
+      <div class="auth-actions">
+        <button type="button" id="googleSignInBtn" class="btn-brand btn-full">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path d="M21.35 11.1H12v2.98h5.35c-.23 1.5-1.72 4.4-5.35 4.4-3.22 0-5.85-2.67-5.85-5.98s2.63-5.98 5.85-5.98c1.83 0 3.06.78 3.76 1.45l2.56-2.48C16.68 3.96 14.55 3 12 3 7.03 3 3 7.03 3 12s4.03 9 9 9c5.19 0 8.64-3.65 8.64-8.8 0-.59-.06-1.04-.29-1.1z"/>
+          </svg>
+          Ingresar con Google (Admin)
+        </button>
+
+        <button type="button" id="enterDemoBtn" class="btn-outline btn-full" hidden>
+          Probar panel en Modo Demo Local
+        </button>
+
+        <a href="/" class="auth-back-link">← Volver a la página pública</a>
+      </div>
+
+      <p id="authError" class="auth-error" hidden></p>
+    </div>
+  </section>
+
+  <!-- Panel principal autenticado -->
+  <div id="adminApp" class="admin-app" hidden>
+    <header class="admin-header">
+      <div class="admin-header-inner">
+        <div class="admin-brand">
+          <img src="assets/logos/logo-02-negativo.png" alt="Uciron TCG" class="admin-logo" />
+          <span class="admin-badge" id="modeBadge">LIVE</span>
+        </div>
+
+        <div class="admin-header-actions">
+          <a href="/" target="_blank" rel="noopener noreferrer" class="btn-header">Ver página ↗</a>
+          <span id="adminUserEmail" class="admin-email"></span>
+          <button type="button" id="signOutBtn" class="btn-header btn-header-danger">Salir</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <!-- Pestañas -->
+      <nav class="admin-tabs" role="tablist" aria-label="Secciones del panel">
+        <button type="button" class="admin-tab active" data-tab="stats" role="tab" aria-selected="true">📊 Estadísticas</button>
+        <button type="button" class="admin-tab" data-tab="links" role="tab" aria-selected="false">🔗 Mis Links</button>
+        <button type="button" class="admin-tab" data-tab="profile" role="tab" aria-selected="false">🎨 Perfil y Redes</button>
+      </nav>
+
+      <!-- TAB 1: ESTADÍSTICAS -->
+      <section id="tab-stats" class="tab-panel active">
+        <div class="section-toolbar">
+          <div class="period-group" role="group" aria-label="Rango de fechas">
+            <button type="button" class="period-btn" data-days="1">Hoy</button>
+            <button type="button" class="period-btn active" data-days="7">7 días</button>
+            <button type="button" class="period-btn" data-days="30">30 días</button>
+            <button type="button" class="period-btn" data-days="0">Todo</button>
+          </div>
+
+          <div class="toolbar-right">
+            <button type="button" id="refreshStatsBtn" class="btn-outline btn-sm">↻ Actualizar</button>
+            <button type="button" id="exportCsvBtn" class="btn-brand btn-sm">⬇ Exportar CSV</button>
+          </div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <span class="kpi-label">Visitas a la página</span>
+            <strong id="kpiViews" class="kpi-value">0</strong>
+            <span class="kpi-hint">Sesiones registradas</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Clics totales</span>
+            <strong id="kpiClicks" class="kpi-value">0</strong>
+            <span class="kpi-hint">Botones + íconos sociales</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Tasa de clics (CTR)</span>
+            <strong id="kpiCtr" class="kpi-value">0%</strong>
+            <span class="kpi-hint">Clics / Visitas</span>
+          </article>
+          <article class="kpi-card">
+            <span class="kpi-label">Compartidos</span>
+            <strong id="kpiShares" class="kpi-value">0</strong>
+            <span class="kpi-hint">Botón compartir / copiar</span>
+          </article>
+        </div>
+
+        <!-- Gráfico diario -->
+        <div class="admin-card">
+          <div class="card-head">
+            <h2>Evolución diaria</h2>
+            <div class="chart-legend">
+              <span class="legend-item"><i class="dot dot-views"></i>Visitas</span>
+              <span class="legend-item"><i class="dot dot-clicks"></i>Clics</span>
+            </div>
+          </div>
+          <div id="dailyChart" class="daily-chart"></div>
+        </div>
+
+        <!-- Desglose en 2 columnas -->
+        <div class="stats-split">
+          <div class="admin-card">
+            <div class="card-head">
+              <h2>Clics por enlace</h2>
+              <span id="topLinkHint" class="muted-text">Ranking del período</span>
+            </div>
+            <div id="linksRanking" class="ranking-list"></div>
+          </div>
+
+          <div class="stats-right-col">
+            <div class="admin-card">
+              <div class="card-head">
+                <h2>Origen del tráfico</h2>
+              </div>
+              <div id="sourcesList" class="ranking-list"></div>
+            </div>
+
+            <div class="admin-card">
+              <div class="card-head">
+                <h2>Dispositivos</h2>
+              </div>
+              <div id="devicesList" class="ranking-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: MIS LINKS -->
+      <section id="tab-links" class="tab-panel" hidden>
+        <div class="section-toolbar">
+          <div>
+            <h2 class="panel-heading">Tus botones y enlaces</h2>
+            <p class="muted-text">Editá, reordená o prendé/apagá links en vivo sin tocar código.</p>
+          </div>
+          <div class="toolbar-right">
+            <button type="button" id="seedDefaultsBtn" class="btn-outline btn-sm">Cargar base inicial</button>
+            <button type="button" id="addLinkBtn" class="btn-brand btn-sm">+ Nuevo enlace</button>
+          </div>
+        </div>
+
+        <div id="adminLinksList" class="admin-links-list"></div>
+      </section>
+
+      <!-- TAB 3: PERFIL Y REDES -->
+      <section id="tab-profile" class="tab-panel" hidden>
+        <div class="admin-card form-card">
+          <h2>Identidad, bio y redes superiores</h2>
+          <form id="profileForm" class="admin-form">
+            <div class="form-row">
+              <label>
+                <span>Usuario / Título principal</span>
+                <input type="text" id="cfgHandle" maxlength="60" required placeholder="@Uciron.tcg" />
+              </label>
+              <label>
+                <span>Estilo visual</span>
+                <select id="cfgTheme">
+                  <option value="lavender">Lavanda Uciron (Claro — Estilo actual)</option>
+                  <option value="dark">Índigo Profundo Uciron (Oscuro)</option>
+                </select>
+              </label>
+            </div>
+
+            <label>
+              <span>Descripción / Bio</span>
+              <input type="text" id="cfgBio" maxlength="180" placeholder="Links principales de la tienda Uciron TCG" />
+            </label>
+
+            <label>
+              <span>Aviso destacado superior (opcional — dejalo vacío para ocultar)</span>
+              <input type="text" id="cfgAnnouncement" maxlength="180" placeholder="Ej: 20% OFF con transferencia en toda la tienda" />
+            </label>
+
+            <div class="form-divider">Íconos sociales arriba de los botones</div>
+
+            <label>
+              <span>Instagram (ícono superior)</span>
+              <input type="url" id="cfgInstagram" maxlength="300" placeholder="https://www.instagram.com/uciron.tcg/" />
+            </label>
+
+            <label>
+              <span>TikTok (dejalo vacío hasta que quieras mostrarlo)</span>
+              <input type="url" id="cfgTiktok" maxlength="300" placeholder="https://www.tiktok.com/@uciron.tcg" />
+            </label>
+
+            <label>
+              <span>WhatsApp directo (opcional, ej: https://wa.me/5492901418718)</span>
+              <input type="url" id="cfgWhatsapp" maxlength="300" placeholder="https://wa.me/5492901418718" />
+            </label>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-brand">Guardar cambios de perfil</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Crear / Editar Link -->
+  <div id="linkModal" class="modal-backdrop" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="linkModalTitle">
+      <div class="modal-head">
+        <h3 id="linkModalTitle">Editar enlace</h3>
+        <button type="button" id="closeModalBtn" class="modal-close" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="linkForm" class="admin-form">
+        <input type="hidden" id="linkId" />
+        <label>
+          <span>Título del botón *</span>
+          <input type="text" id="linkTitle" maxlength="100" required placeholder="Ej: Tienda online de Uciron TCG" />
+        </label>
+        <label>
+          <span>Subtítulo (opcional)</span>
+          <input type="text" id="linkSubtitle" maxlength="140" placeholder="Ej: Comunidad de WhatsApp · Gratis para sumarte" />
+        </label>
+        <label>
+          <span>URL de destino *</span>
+          <input type="url" id="linkUrl" maxlength="500" required placeholder="https://..." />
+        </label>
+        <div class="form-row">
+          <label>
+            <span>Formato del botón</span>
+            <select id="linkType">
+              <option value="standard">Botón estándar (píldora)</option>
+              <option value="featured">Tarjeta destacada con imagen</option>
+            </select>
+          </label>
+          <label>
+            <span>Ícono lateral</span>
+            <select id="linkIcon">
+              <option value="uciron">Logo circular Uciron</option>
+              <option value="store">Tienda</option>
+              <option value="instagram">Instagram</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="raffle">Sorteos</option>
+              <option value="tiktok">TikTok</option>
+              <option value="link">Enlace genérico</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            <span>Imagen (solo si es destacada)</span>
+            <input type="text" id="linkImage" maxlength="500" placeholder="assets/banner-tienda.jpg o https://..." />
+          </label>
+          <label>
+            <span>Badge opcional (ej: 20% OFF)</span>
+            <input type="text" id="linkBadge" maxlength="32" placeholder="Opcional" />
+          </label>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="linkActive" checked />
+          <span>Mostrar visible en la página pública</span>
+        </label>
+
+        <div class="form-actions">
+          <button type="button" id="cancelModalBtn" class="btn-outline">Cancelar</button>
+          <button type="submit" class="btn-brand">Guardar enlace</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="admin.js"></script>
+</body>
+</html>

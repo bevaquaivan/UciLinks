@@ -1,0 +1,249 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Uciron TCG (links.ucirontcg.ar)
+// ===============================================================
+//
+// Authentication:
+//   - Single owner/admin via Firebase Auth Google Sign-In.
+//   - Admin authority is derived strictly from verified Auth token claims:
+//       request.auth != null
+//       && request.auth.token.email_verified == true
+//       && request.auth.token.email == 'bevaquaivan@gmail.com'
+//   - Visitors are unauthenticated (public read of site/config and links,
+//     public append-only create of strictly validated analytics_events).
+//
+// Document: site/config (exact singleton path)
+//   Public read; admin-only create/update; delete forbidden.
+//   Fields (all required; no extraneous fields):
+//     - handle:       string (1..60)                 - Brand/profile handle
+//     - bio:          string (0..180)                - Short profile bio
+//     - announcement: string (0..180)                - Optional announcement banner text
+//     - theme:        string ('lavender' | 'dark')   - Active visual theme
+//     - socials:      map (optional keys only: 'instagram', 'tiktok', 'whatsapp';
+//                          each value string 0..300, empty or http(s):// URL)
+//     - updatedAt:    timestamp (== request.time)    - Server timestamp of last update
+//
+// Collection: links/{linkId}
+//   Public read; admin-only create/update/delete.
+//   Fields (all required; no extraneous fields):
+//     - title:     string (1..100)                   - Link display title
+//     - subtitle:  string (0..140)                   - Link subtitle/description
+//     - url:       string (1..500, http(s)://)       - Destination URL
+//     - type:      string ('featured' | 'standard')  - Card display variant
+//     - image:     string (0..500, empty, http(s)://, or safe local asset path)
+//     - badge:     string (0..32)                    - Optional pill/badge label
+//     - icon:      string ('uciron' | 'store' | 'instagram' | 'whatsapp' |
+//                          'raffle' | 'tiktok' | 'link')
+//     - order:     number (0..1000)                  - Sort order
+//     - active:    bool                              - Visibility flag
+//     - createdAt: timestamp (== request.time on create, IMMUTABLE on update)
+//     - updatedAt: timestamp (== request.time)       - Server timestamp of last update
+//
+// Collection: analytics_events/{eventId}
+//   Public append-only create (strictly validated); admin-only read/delete;
+//   update forbidden (immutable log).
+//   Fields (all required; no extraneous fields):
+//     - type:      string ('page_view' | 'link_click' | 'social_click' | 'share')
+//     - linkId:    string (0..80)                    - Target link/social ID (or '')
+//     - linkTitle: string (0..100)                   - Target link label (or '')
+//     - source:    string ('instagram' | 'tiktok' | 'whatsapp' | 'facebook' |
+//                          'google' | 'direct' | 'other')
+//     - device:    string ('mobile' | 'tablet' | 'desktop')
+//     - day:       string (YYYY-MM-DD, 10 chars)     - Client day bucket
+//     - ts:        timestamp (== request.time)       - Unforgeable serverTimestamp()
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request carries a Firebase Auth identity
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the caller is the single verified Uciron TCG admin
+    function isAdmin() {
+      return isAuthenticated() &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true &&
+        'email' in request.auth.token &&
+        request.auth.token.email == 'bevaquaivan@gmail.com';
+    }
+
+    // Ensure document contains only the allowed schema keys
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Ensure document contains all required schema keys
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Ensure specified immutable fields are unchanged on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate string type and inclusive length bounds
+    function validStringBounds(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validate http:// or https:// URL format
+    function isValidUrl(url) {
+      return url is string &&
+        (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    // Validate map type and allowed keys
+    function isValidMap(mapData, allowedKeys) {
+      return mapData is map && mapData.keys().hasOnly(allowedKeys);
+    }
+
+    // Validate optional social URL entry inside a map (empty string or http(s) URL <= maxLen)
+    function isValidOptionalSocialUrl(mapData, key, maxLen) {
+      return !(key in mapData) || (
+        mapData[key] is string &&
+        mapData[key].size() <= maxLen &&
+        (mapData[key].size() == 0 || isValidUrl(mapData[key]))
+      );
+    }
+
+    // Validate image reference: empty, http(s) URL, or safe local relative asset path (no traversal)
+    function isValidImageRef(img) {
+      return img is string &&
+        img.size() <= 500 &&
+        !img.matches('.*\\.\\..*') &&
+        (
+          img.size() == 0 ||
+          isValidUrl(img) ||
+          img.matches('^/[a-zA-Z0-9._/-]+$') ||
+          img.matches('^assets/[a-zA-Z0-9._/-]+$')
+        );
+    }
+
+    // Validate YYYY-MM-DD day string format
+    function isValidDayString(day) {
+      return day is string &&
+        day.size() == 10 &&
+        day.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidSocials(socials) {
+      return isValidMap(socials, ['instagram', 'tiktok', 'whatsapp']) &&
+        isValidOptionalSocialUrl(socials, 'instagram', 300) &&
+        isValidOptionalSocialUrl(socials, 'tiktok', 300) &&
+        isValidOptionalSocialUrl(socials, 'whatsapp', 300);
+    }
+
+    function isValidSiteConfig(data) {
+      let allowed = ['handle', 'bio', 'announcement', 'socials', 'theme', 'updatedAt'];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringBounds(data.handle, 1, 60) &&
+        validStringBounds(data.bio, 0, 180) &&
+        validStringBounds(data.announcement, 0, 180) &&
+        data.theme is string &&
+        data.theme in ['lavender', 'dark'] &&
+        isValidSocials(data.socials) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidLink(data) {
+      let allowed = [
+        'title', 'subtitle', 'url', 'type', 'image',
+        'badge', 'icon', 'order', 'active', 'createdAt', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringBounds(data.title, 1, 100) &&
+        validStringBounds(data.subtitle, 0, 140) &&
+        validStringBounds(data.url, 1, 500) &&
+        isValidUrl(data.url) &&
+        data.type is string &&
+        data.type in ['featured', 'standard'] &&
+        isValidImageRef(data.image) &&
+        validStringBounds(data.badge, 0, 32) &&
+        data.icon is string &&
+        data.icon in ['uciron', 'store', 'instagram', 'whatsapp', 'raffle', 'tiktok', 'link'] &&
+        data.order is number &&
+        data.order >= 0 &&
+        data.order <= 1000 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAnalyticsEvent(data) {
+      let allowed = ['type', 'linkId', 'linkTitle', 'source', 'device', 'day', 'ts'];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        data.type is string &&
+        data.type in ['page_view', 'link_click', 'social_click', 'share'] &&
+        validStringBounds(data.linkId, 0, 80) &&
+        validStringBounds(data.linkTitle, 0, 100) &&
+        data.source is string &&
+        data.source in ['instagram', 'tiktok', 'whatsapp', 'facebook', 'google', 'direct', 'other'] &&
+        data.device is string &&
+        data.device in ['mobile', 'tablet', 'desktop'] &&
+        isValidDayString(data.day) &&
+        data.ts is timestamp &&
+        data.ts == request.time;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Public brand profile configuration (exact singleton document)
+    match /site/config {
+      allow read: if true;
+      allow create: if isAdmin() && isValidSiteConfig(request.resource.data);
+      allow update: if isAdmin() && isValidSiteConfig(request.resource.data);
+      allow delete: if false;
+    }
+
+    // 2. Linktree links collection
+    match /links/{linkId} {
+      allow read: if true;
+      allow create: if isAdmin() &&
+        linkId.size() >= 1 &&
+        linkId.size() <= 100 &&
+        isValidLink(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidLink(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
+    }
+
+    // 3. Append-only anonymous visitor analytics events (strictly private reads)
+    match /analytics_events/{eventId} {
+      allow read: if isAdmin();
+      allow create: if eventId.size() >= 1 &&
+        eventId.size() <= 128 &&
+        isValidAnalyticsEvent(request.resource.data);
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // 4. Default deny-all catch-all rule
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
