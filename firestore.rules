@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // ===============================================================
-// Assumed Data Model — Uciron TCG (links.ucirontcg.ar)
+// Assumed Data Model — Uciron TCG v2 Pro Suite (links.ucirontcg.ar)
 // ===============================================================
 //
 // Authentication:
@@ -9,49 +9,96 @@ rules_version = '2';
 //   - Admin authority is derived strictly from verified Auth token claims:
 //       request.auth != null
 //       && request.auth.token.email_verified == true
-//       && request.auth.token.email == 'bevaquaivan@gmail.com'
-//   - Visitors are unauthenticated (public read of site/config and links,
-//     public append-only create of strictly validated analytics_events).
+//       && request.auth.token.email in ['bevaquaivan@gmail.com']
+//   - Visitors are unauthenticated (public read of site/config, links,
+//     short_links, themes, and theme_schedules; public append-only create
+//     of strictly validated analytics_events).
 //
 // Document: site/config (exact singleton path)
 //   Public read; admin-only create/update; delete forbidden.
 //   Fields (all required; no extraneous fields):
-//     - handle:       string (1..60)                 - Brand/profile handle
-//     - bio:          string (0..180)                - Short profile bio
-//     - announcement: string (0..180)                - Optional announcement banner text
-//     - theme:        string ('lavender' | 'dark')   - Active visual theme
+//     - handle:       string (1..60)                   - Brand/profile handle
+//     - bio:          string (0..180)                  - Short profile bio
+//     - announcement: string (0..180)                  - Optional announcement banner text
+//     - theme:        string (1..60, theme ID slug)    - Active preset or custom theme ID
 //     - socials:      map (optional keys only: 'instagram', 'tiktok', 'whatsapp';
 //                          each value string 0..300, empty or http(s):// URL)
-//     - updatedAt:    timestamp (== request.time)    - Server timestamp of last update
+//     - updatedAt:    timestamp (== request.time)      - Server timestamp of last update
 //
 // Collection: links/{linkId}
 //   Public read; admin-only create/update/delete.
+//   Required fields:
+//     - title:         string (1..100)                 - Link or section header title
+//     - subtitle:      string (0..140)                 - Link subtitle/description
+//     - url:           string (0..500 if type=='header' and empty or http(s)://;
+//                              otherwise 1..500 http(s)://)
+//     - type:          string ('featured' | 'standard' | 'header')
+//     - image:         string (0..500, empty, http(s)://, or safe local asset path)
+//     - badge:         string (0..32)                  - Optional pill/badge label
+//     - icon:          string ('uciron' | 'store' | 'instagram' | 'whatsapp' |
+//                              'raffle' | 'tiktok' | 'link')
+//     - order:         number (0..1000)                - Sort order
+//     - active:        bool                            - Visibility flag
+//     - createdAt:     timestamp (== request.time on create, IMMUTABLE on update)
+//     - updatedAt:     timestamp (== request.time)     - Server timestamp of last update
+//   Optional fields (strictly validated when present; no extraneous fields):
+//     - animation:     string ('none' | 'pulse' | 'shimmer' | 'bounce' | 'wiggle')
+//     - scheduleStart: string (0..25, empty or YYYY-MM-DD[THH:mm[:ss][Z]])
+//     - scheduleEnd:   string (0..25, empty or YYYY-MM-DD[THH:mm[:ss][Z]])
+//
+// Collection: short_links/{slug}
+//   Public read (for redirect resolution); admin-only create/update/delete.
+//   Document ID {slug} on create: 1..50 chars ^[a-z0-9][a-z0-9-]{0,48}[a-z0-9]?$
+//     and not in reserved routes ['admin', 'index', 'assets', 'favicon', 'robots', 'sitemap'].
 //   Fields (all required; no extraneous fields):
-//     - title:     string (1..100)                   - Link display title
-//     - subtitle:  string (0..140)                   - Link subtitle/description
-//     - url:       string (1..500, http(s)://)       - Destination URL
-//     - type:      string ('featured' | 'standard')  - Card display variant
-//     - image:     string (0..500, empty, http(s)://, or safe local asset path)
-//     - badge:     string (0..32)                    - Optional pill/badge label
-//     - icon:      string ('uciron' | 'store' | 'instagram' | 'whatsapp' |
-//                          'raffle' | 'tiktok' | 'link')
-//     - order:     number (0..1000)                  - Sort order
-//     - active:    bool                              - Visibility flag
+//     - title:     string (1..100)                     - Short link display name
+//     - targetUrl: string (1..800, http(s)://)         - Destination redirect URL
+//     - active:    bool                                - Whether redirect is active
 //     - createdAt: timestamp (== request.time on create, IMMUTABLE on update)
-//     - updatedAt: timestamp (== request.time)       - Server timestamp of last update
+//     - updatedAt: timestamp (== request.time)         - Server timestamp of last update
+//
+// Collection: themes/{themeId}
+//   Public read; admin-only create/update/delete.
+//   Document ID {themeId} on create: 1..60 chars ^[a-z0-9][a-z0-9_-]{0,58}[a-z0-9]?$.
+//   Fields (all required; no extraneous fields):
+//     - name:         string (1..50)                   - Theme display name
+//     - bgStart:      string (7 chars, #RRGGBB)        - Background gradient start
+//     - bgEnd:        string (7 chars, #RRGGBB)        - Background gradient end
+//     - btnStart:     string (7 chars, #RRGGBB)        - Button gradient start
+//     - btnMid:       string (7 chars, #RRGGBB)        - Button gradient mid
+//     - btnEnd:       string (7 chars, #RRGGBB)        - Button gradient end
+//     - textColor:    string (7 chars, #RRGGBB)        - Primary text hex color
+//     - subtextColor: string (7 chars, #RRGGBB)        - Secondary text hex color
+//     - borderColor:  string (7 chars, #RRGGBB)        - Border hex color
+//     - isDark:       bool                             - Dark theme logo/contrast flag
+//     - effect:       string ('none' | 'snow' | 'sparkles' | 'spooky')
+//     - seasonBanner: string (0..140)                  - Optional seasonal banner text
+//     - updatedAt:    timestamp (== request.time)      - Server timestamp of last update
+//
+// Collection: theme_schedules/{scheduleId}
+//   Public read (for automatic seasonal theme switching); admin-only create/update/delete.
+//   Fields (all required; no extraneous fields):
+//     - name:         string (1..60)                   - Schedule display name
+//     - themeId:      string (1..60, theme ID slug)    - Target theme ID
+//     - startDate:    string (YYYY-MM-DD, 10 chars)    - Inclusive start date
+//     - endDate:      string (YYYY-MM-DD, 10 chars)    - Inclusive end date
+//     - repeatYearly: bool                             - Repeat schedule every year
+//     - active:       bool                             - Whether schedule is enabled
+//     - priority:     number (0..100)                  - Tie-breaking precedence
+//     - updatedAt:    timestamp (== request.time)      - Server timestamp of last update
 //
 // Collection: analytics_events/{eventId}
 //   Public append-only create (strictly validated); admin-only read/delete;
 //   update forbidden (immutable log).
 //   Fields (all required; no extraneous fields):
-//     - type:      string ('page_view' | 'link_click' | 'social_click' | 'share')
-//     - linkId:    string (0..80)                    - Target link/social ID (or '')
-//     - linkTitle: string (0..100)                   - Target link label (or '')
+//     - type:      string ('page_view' | 'link_click' | 'social_click' | 'short_click' | 'share')
+//     - linkId:    string (0..80)                      - Target link/social/slug ID (or '')
+//     - linkTitle: string (0..100)                     - Target link label (or '')
 //     - source:    string ('instagram' | 'tiktok' | 'whatsapp' | 'facebook' |
 //                          'google' | 'direct' | 'other')
 //     - device:    string ('mobile' | 'tablet' | 'desktop')
-//     - day:       string (YYYY-MM-DD, 10 chars)     - Client day bucket
-//     - ts:        timestamp (== request.time)       - Unforgeable serverTimestamp()
+//     - day:       string (YYYY-MM-DD, 10 chars)       - Client day bucket
+//     - ts:        timestamp (== request.time)         - Unforgeable serverTimestamp()
 //
 // ===============================================================
 
@@ -136,6 +183,36 @@ service cloud.firestore {
         day.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
     }
 
+    // Validate optional link schedule timestamp string (empty, YYYY-MM-DD, or YYYY-MM-DDTHH:mm[:ss][Z])
+    function isValidScheduleString(val) {
+      return val is string &&
+        val.size() <= 25 &&
+        (
+          val.size() == 0 ||
+          val.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])(T([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?Z?)?$')
+        );
+    }
+
+    // Validate preset or custom theme ID slug (1..60 chars)
+    function isValidThemeId(id) {
+      return validStringBounds(id, 1, 60) &&
+        id.matches('^[a-z0-9][a-z0-9_-]{0,58}[a-z0-9]?$');
+    }
+
+    // Validate custom URL shortener slug and block reserved host routes
+    function isValidShortSlug(slug) {
+      return validStringBounds(slug, 1, 50) &&
+        slug.matches('^[a-z0-9][a-z0-9-]{0,48}[a-z0-9]?$') &&
+        !(slug in ['admin', 'index', 'assets', 'favicon', 'robots', 'sitemap']);
+    }
+
+    // Validate 6-digit hex color (#RRGGBB)
+    function isValidHexColor(color) {
+      return color is string &&
+        color.size() == 7 &&
+        color.matches('^#[0-9a-fA-F]{6}$');
+    }
+
     // ===============================================================
     // Domain Validators (Used in BOTH create and update)
     // ===============================================================
@@ -154,8 +231,7 @@ service cloud.firestore {
         validStringBounds(data.handle, 1, 60) &&
         validStringBounds(data.bio, 0, 180) &&
         validStringBounds(data.announcement, 0, 180) &&
-        data.theme is string &&
-        data.theme in ['lavender', 'dark'] &&
+        isValidThemeId(data.theme) &&
         isValidSocials(data.socials) &&
         data.updatedAt is timestamp &&
         data.updatedAt == request.time;
@@ -163,21 +239,38 @@ service cloud.firestore {
 
     function isValidLink(data) {
       let allowed = [
-        'title', 'subtitle', 'url', 'type', 'image',
-        'badge', 'icon', 'order', 'active', 'createdAt', 'updatedAt'
+        'title', 'subtitle', 'url', 'type', 'image', 'badge', 'icon',
+        'animation', 'scheduleStart', 'scheduleEnd',
+        'order', 'active', 'createdAt', 'updatedAt'
+      ];
+      let required = [
+        'title', 'subtitle', 'url', 'type', 'image', 'badge', 'icon',
+        'order', 'active', 'createdAt', 'updatedAt'
       ];
       return hasOnlyAllowedFields(allowed) &&
-        hasRequiredFields(allowed) &&
+        hasRequiredFields(required) &&
         validStringBounds(data.title, 1, 100) &&
         validStringBounds(data.subtitle, 0, 140) &&
-        validStringBounds(data.url, 1, 500) &&
-        isValidUrl(data.url) &&
         data.type is string &&
-        data.type in ['featured', 'standard'] &&
+        data.type in ['featured', 'standard', 'header'] &&
+        (
+          (data.type == 'header' &&
+            validStringBounds(data.url, 0, 500) &&
+            (data.url.size() == 0 || isValidUrl(data.url))) ||
+          (data.type != 'header' &&
+            validStringBounds(data.url, 1, 500) &&
+            isValidUrl(data.url))
+        ) &&
         isValidImageRef(data.image) &&
         validStringBounds(data.badge, 0, 32) &&
         data.icon is string &&
         data.icon in ['uciron', 'store', 'instagram', 'whatsapp', 'raffle', 'tiktok', 'link'] &&
+        (!('animation' in data) || (
+          data.animation is string &&
+          data.animation in ['none', 'pulse', 'shimmer', 'bounce', 'wiggle']
+        )) &&
+        (!('scheduleStart' in data) || isValidScheduleString(data.scheduleStart)) &&
+        (!('scheduleEnd' in data) || isValidScheduleString(data.scheduleEnd)) &&
         data.order is number &&
         data.order >= 0 &&
         data.order <= 1000 &&
@@ -187,12 +280,70 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
+    function isValidShortLink(data) {
+      let allowed = ['title', 'targetUrl', 'active', 'createdAt', 'updatedAt'];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringBounds(data.title, 1, 100) &&
+        validStringBounds(data.targetUrl, 1, 800) &&
+        isValidUrl(data.targetUrl) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidTheme(data) {
+      let allowed = [
+        'name', 'bgStart', 'bgEnd', 'btnStart', 'btnMid', 'btnEnd',
+        'textColor', 'subtextColor', 'borderColor',
+        'isDark', 'effect', 'seasonBanner', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringBounds(data.name, 1, 50) &&
+        isValidHexColor(data.bgStart) &&
+        isValidHexColor(data.bgEnd) &&
+        isValidHexColor(data.btnStart) &&
+        isValidHexColor(data.btnMid) &&
+        isValidHexColor(data.btnEnd) &&
+        isValidHexColor(data.textColor) &&
+        isValidHexColor(data.subtextColor) &&
+        isValidHexColor(data.borderColor) &&
+        data.isDark is bool &&
+        data.effect is string &&
+        data.effect in ['none', 'snow', 'sparkles', 'spooky'] &&
+        validStringBounds(data.seasonBanner, 0, 140) &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidThemeSchedule(data) {
+      let allowed = [
+        'name', 'themeId', 'startDate', 'endDate',
+        'repeatYearly', 'active', 'priority', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        validStringBounds(data.name, 1, 60) &&
+        isValidThemeId(data.themeId) &&
+        isValidDayString(data.startDate) &&
+        isValidDayString(data.endDate) &&
+        data.repeatYearly is bool &&
+        data.active is bool &&
+        data.priority is number &&
+        data.priority >= 0 &&
+        data.priority <= 100 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
     function isValidAnalyticsEvent(data) {
       let allowed = ['type', 'linkId', 'linkTitle', 'source', 'device', 'day', 'ts'];
       return hasOnlyAllowedFields(allowed) &&
         hasRequiredFields(allowed) &&
         data.type is string &&
-        data.type in ['page_view', 'link_click', 'social_click', 'share'] &&
+        data.type in ['page_view', 'link_click', 'social_click', 'short_click', 'share'] &&
         validStringBounds(data.linkId, 0, 80) &&
         validStringBounds(data.linkTitle, 0, 100) &&
         data.source is string &&
@@ -216,12 +367,11 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 2. Linktree links collection
+    // 2. Linktree links & section headers collection
     match /links/{linkId} {
       allow read: if true;
       allow create: if isAdmin() &&
-        linkId.size() >= 1 &&
-        linkId.size() <= 100 &&
+        validStringBounds(linkId, 1, 100) &&
         isValidLink(request.resource.data) &&
         request.resource.data.createdAt == request.time;
       allow update: if isAdmin() &&
@@ -231,17 +381,52 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // 3. Append-only anonymous visitor analytics events (strictly private reads)
+    // 3. Custom URL shortener redirects (links.ucirontcg.ar/<slug>)
+    match /short_links/{slug} {
+      allow read: if true;
+      allow create: if isAdmin() &&
+        isValidShortSlug(slug) &&
+        isValidShortLink(request.resource.data) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidShortLink(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
+    }
+
+    // 4. Custom & seasonal visual themes
+    match /themes/{themeId} {
+      allow read: if true;
+      allow create: if isAdmin() &&
+        isValidThemeId(themeId) &&
+        isValidTheme(request.resource.data);
+      allow update: if isAdmin() &&
+        isValidTheme(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 5. Automatic date-range seasonal theme schedules
+    match /theme_schedules/{scheduleId} {
+      allow read: if true;
+      allow create: if isAdmin() &&
+        validStringBounds(scheduleId, 1, 100) &&
+        isValidThemeSchedule(request.resource.data);
+      allow update: if isAdmin() &&
+        isValidThemeSchedule(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 6. Append-only anonymous visitor analytics events (strictly private reads)
     match /analytics_events/{eventId} {
       allow read: if isAdmin();
-      allow create: if eventId.size() >= 1 &&
-        eventId.size() <= 128 &&
+      allow create: if validStringBounds(eventId, 1, 128) &&
         isValidAnalyticsEvent(request.resource.data);
       allow update: if false;
       allow delete: if isAdmin();
     }
 
-    // 4. Default deny-all catch-all rule
+    // 7. Default deny-all catch-all rule
     match /{document=**} {
       allow read, write: if false;
     }

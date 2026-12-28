@@ -1,10 +1,5 @@
 /**
- * Configuración de Firebase y contenido base de Uciron Links.
- *
- * Para activar el backend gratuito (Firestore + Auth + Estadísticas):
- * 1. Creá tu proyecto gratis (Plan Spark) en https://console.firebase.google.com/
- * 2. Agregá una App Web (</>) y pegá acá los valores de firebaseConfig.
- * 3. Activá Authentication -> Google y Cloud Firestore (modo producción) + pegá firestore.rules.
+ * Configuración de Firebase y datos base de Uciron Links v2 (Pro Suite).
  */
 
 // Lista exacta de correos autorizados para entrar a /admin
@@ -32,8 +27,17 @@ export function isFirebaseConfigured() {
   );
 }
 
+export const RESERVED_SLUGS = [
+  "admin",
+  "index",
+  "assets",
+  "favicon",
+  "robots",
+  "sitemap"
+];
+
 /**
- * Perfil y redes por defecto (se cargan al instante y sirven de semilla inicial en Firestore).
+ * Perfil y redes por defecto.
  */
 export const DEFAULT_SITE_CONFIG = {
   handle: "@Uciron.tcg",
@@ -60,6 +64,9 @@ export const DEFAULT_LINKS = [
     image: "assets/banner-tienda.jpg",
     badge: "",
     icon: "uciron",
+    animation: "none",
+    scheduleStart: "",
+    scheduleEnd: "",
     order: 0,
     active: true
   },
@@ -72,6 +79,9 @@ export const DEFAULT_LINKS = [
     image: "",
     badge: "",
     icon: "uciron",
+    animation: "none",
+    scheduleStart: "",
+    scheduleEnd: "",
     order: 1,
     active: true
   },
@@ -84,6 +94,9 @@ export const DEFAULT_LINKS = [
     image: "",
     badge: "",
     icon: "uciron",
+    animation: "none",
+    scheduleStart: "",
+    scheduleEnd: "",
     order: 2,
     active: true
   },
@@ -96,7 +109,131 @@ export const DEFAULT_LINKS = [
     image: "",
     badge: "",
     icon: "uciron",
+    animation: "none",
+    scheduleStart: "",
+    scheduleEnd: "",
     order: 3,
+    active: true
+  }
+];
+
+/**
+ * Temas prediseñados (todos 100% editables desde /admin y programables por fecha).
+ */
+export const DEFAULT_THEMES = [
+  {
+    id: "lavender",
+    name: "Lavanda Uciron (Principal)",
+    bgStart: "#dcd9ff",
+    bgEnd: "#f6e7ff",
+    btnStart: "#3e44fb",
+    btnMid: "#c63ff2",
+    btnEnd: "#ff51ff",
+    textColor: "#1b1362",
+    subtextColor: "#3c3478",
+    borderColor: "#1b1362",
+    isDark: false,
+    effect: "none",
+    seasonBanner: ""
+  },
+  {
+    id: "dark",
+    name: "Índigo Nocturno (Dark VIP)",
+    bgStart: "#1c1452",
+    bgEnd: "#0d0c1c",
+    btnStart: "#3e44fb",
+    btnMid: "#c63ff2",
+    btnEnd: "#ff51ff",
+    textColor: "#ffffff",
+    subtextColor: "#d7d4f2",
+    borderColor: "#c63ff2",
+    isDark: true,
+    effect: "sparkles",
+    seasonBanner: ""
+  },
+  {
+    id: "concursos",
+    name: "Concursos y Sorteos",
+    bgStart: "#180d29",
+    bgEnd: "#0f1015",
+    btnStart: "#f6be45",
+    btnMid: "#ff5d8f",
+    btnEnd: "#ff1db9",
+    textColor: "#ffffff",
+    subtextColor: "#f3e6ff",
+    borderColor: "#f6be45",
+    isDark: true,
+    effect: "sparkles",
+    seasonBanner: "Sorteos y eventos en vivo de Uciron TCG"
+  },
+  {
+    id: "navidad",
+    name: "Navidad Uciron",
+    bgStart: "#0c2b1e",
+    bgEnd: "#170b18",
+    btnStart: "#b91c1c",
+    btnMid: "#dc2626",
+    btnEnd: "#d97706",
+    textColor: "#fffdf5",
+    subtextColor: "#e6dfd1",
+    borderColor: "#f6c954",
+    isDark: true,
+    effect: "snow",
+    seasonBanner: "Felices Fiestas · Temporada Navideña Uciron TCG"
+  },
+  {
+    id: "halloween",
+    name: "Noche Fantasma (Halloween)",
+    bgStart: "#1a0b2e",
+    bgEnd: "#0b0714",
+    btnStart: "#7e22ce",
+    btnMid: "#c026d3",
+    btnEnd: "#f97316",
+    textColor: "#ffffff",
+    subtextColor: "#e2d5f7",
+    borderColor: "#f97316",
+    isDark: true,
+    effect: "spooky",
+    seasonBanner: "Especial Noche Fantasma · Uciron TCG"
+  }
+];
+
+/**
+ * Reglas de programación automática de ejemplo (activables con 1 clic).
+ */
+export const DEFAULT_THEME_SCHEDULES = [
+  {
+    id: "temporada-navidad",
+    name: "Temporada Navideña",
+    themeId: "navidad",
+    startDate: "2026-12-01",
+    endDate: "2026-12-31",
+    repeatYearly: true,
+    active: false,
+    priority: 10
+  }
+];
+
+/**
+ * Links acortados de ejemplo iniciales.
+ */
+export const DEFAULT_SHORT_LINKS = [
+  {
+    id: "tienda",
+    title: "Tienda Online Uciron",
+    targetUrl: "https://ucirontcg.ar",
+    active: true
+  },
+  {
+    id: "wp",
+    title: "Comunidad WhatsApp TDF",
+    targetUrl: "https://chat.whatsapp.com/G71fVSx1A4P0YaRQymDcSY",
+    active: true
+  },
+  {
+    id: "sorteos",
+    title: "Web de Sorteos Live",
+    targetUrl: "https://sorteos.ucirontcg.ar/",
     active: true
   }
 ];

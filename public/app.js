@@ -1,13 +1,26 @@
 import {
   firebaseConfig,
   isFirebaseConfigured,
+  RESERVED_SLUGS,
   DEFAULT_SITE_CONFIG,
-  DEFAULT_LINKS
+  DEFAULT_LINKS,
+  DEFAULT_THEMES,
+  DEFAULT_THEME_SCHEDULES,
+  DEFAULT_SHORT_LINKS
 } from "./firebase-config.js";
+
+import {
+  resolveActiveTheme,
+  applyThemeToDocument,
+  isLinkVisibleNow
+} from "./theme-engine.js";
 
 const LOCAL_EVENTS_KEY = "uciron_links_demo_events_v1";
 const LOCAL_CONFIG_KEY = "uciron_links_demo_config_v1";
 const LOCAL_LINKS_KEY = "uciron_links_demo_links_v1";
+const LOCAL_THEMES_KEY = "uciron_links_demo_themes_v1";
+const LOCAL_SCHEDULES_KEY = "uciron_links_demo_schedules_v1";
+const LOCAL_SHORTS_KEY = "uciron_links_demo_shorts_v1";
 
 const SOCIAL_SVGS = {
   instagram: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>`,
@@ -69,9 +82,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.hidden = false;
   clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => {
-    el.hidden = true;
-  }, 2400);
+  showToast._timer = setTimeout(() => { el.hidden = true; }, 2400);
 }
 
 function isSafeUrl(url) {
@@ -101,7 +112,6 @@ async function trackEvent(type, linkId = "", linkTitle = "") {
     return;
   }
 
-  // Fallback local para previsualización antes de conectar Firebase
   try {
     const existing = JSON.parse(localStorage.getItem(LOCAL_EVENTS_KEY) || "[]");
     existing.push({ ...payload, tsMs: Date.now() });
@@ -129,29 +139,96 @@ async function shareOrCopy(url, title, linkId = "page") {
   }
 }
 
-function renderProfile(config) {
-  const theme = config.theme === "dark" ? "dark" : "lavender";
-  document.body.dataset.theme = theme;
+function extractShortSlug() {
+  const raw = window.location.pathname.replace(/^\/+|\/+$/g, "");
+  if (!raw || raw.includes("/") || raw.includes(".")) return null;
+  const slug = raw.toLowerCase();
+  if (RESERVED_SLUGS.includes(slug)) return null;
+  return slug;
+}
 
-  const avatarEl = document.getElementById("profileAvatar");
-  const footerLogo = document.getElementById("footerLogo");
-  if (avatarEl) {
-    avatarEl.src = theme === "dark"
-      ? "assets/logos/cirulo-logo-02-negativo.png"
-      : "assets/logos/cirulo-logo-01.png";
+async function initFirestoreClient() {
+  if (!isFirebaseConfigured()) return false;
+  try {
+    const [{ initializeApp }, fs] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js")
+    ]);
+    const app = initializeApp(firebaseConfig);
+    db = fs.getFirestore(app);
+    firestoreMod = fs;
+    return true;
+  } catch (err) {
+    console.warn("Firestore no disponible, usando respaldo local:", err?.message || err);
+    return false;
   }
-  if (footerLogo) {
-    footerLogo.src = theme === "dark"
-      ? "assets/logos/logo-02-negativo.png"
-      : "assets/logos/logo-01.png";
+}
+
+async function handleShortLinkRedirect(slug) {
+  const overlay = document.getElementById("redirectOverlay");
+  const main = document.getElementById("publicMain");
+  const titleEl = document.getElementById("redirectTitle");
+  const subEl = document.getElementById("redirectSubtitle");
+  const btnEl = document.getElementById("redirectFallbackBtn");
+
+  main.hidden = true;
+  overlay.hidden = false;
+
+  let shortDoc = null;
+
+  const connected = await initFirestoreClient();
+  if (connected && db && firestoreMod) {
+    try {
+      const snap = await firestoreMod.getDoc(firestoreMod.doc(db, "short_links", slug));
+      if (snap.exists()) {
+        shortDoc = { id: snap.id, ...snap.data() };
+      }
+    } catch (err) {
+      console.warn("Error leyendo short_links:", err?.message || err);
+    }
   }
+
+  if (!shortDoc) {
+    try {
+      const localShorts = JSON.parse(localStorage.getItem(LOCAL_SHORTS_KEY) || "null") || DEFAULT_SHORT_LINKS;
+      shortDoc = localShorts.find((s) => s.id === slug) || null;
+    } catch {
+      shortDoc = DEFAULT_SHORT_LINKS.find((s) => s.id === slug) || null;
+    }
+  }
+
+  if (shortDoc && shortDoc.active !== false && isSafeUrl(shortDoc.targetUrl)) {
+    titleEl.textContent = shortDoc.title || "Redirigiendo...";
+    subEl.textContent = "Abriendo enlace oficial de Uciron TCG...";
+
+    // Registra el clic con tope de espera de 350ms para no frenar la redirección
+    await Promise.race([
+      trackEvent("short_click", `short-${slug}`, `/${slug} · ${shortDoc.title || shortDoc.targetUrl}`),
+      new Promise((res) => setTimeout(res, 350))
+    ]);
+
+    window.location.replace(shortDoc.targetUrl.trim());
+    return;
+  }
+
+  titleEl.textContent = "Enlace no encontrado";
+  subEl.textContent = `El link corto "/${slug}" no existe o fue desactivado.`;
+  btnEl.hidden = false;
+}
+
+function renderProfile(config, activeTheme) {
+  applyThemeToDocument(activeTheme);
 
   document.getElementById("profileHandle").textContent = config.handle || DEFAULT_SITE_CONFIG.handle;
   document.getElementById("profileBio").textContent = config.bio || "";
 
   const annEl = document.getElementById("announcementPill");
-  if (config.announcement && config.announcement.trim()) {
-    annEl.textContent = config.announcement.trim();
+  const bannerText = (config.announcement && config.announcement.trim())
+    ? config.announcement.trim()
+    : (activeTheme?.seasonBanner && activeTheme.seasonBanner.trim() ? activeTheme.seasonBanner.trim() : "");
+
+  if (bannerText) {
+    annEl.textContent = bannerText;
     annEl.hidden = false;
   } else {
     annEl.hidden = true;
@@ -190,18 +267,37 @@ function renderThumbContent(iconKey) {
   return ICON_SVGS[iconKey] || ICON_SVGS.link;
 }
 
+function animationClass(anim) {
+  if (!anim || anim === "none") return "";
+  if (["pulse", "shimmer", "bounce", "wiggle"].includes(anim)) {
+    return ` anim-${anim}`;
+  }
+  return "";
+}
+
 function renderLinks(links) {
   const container = document.getElementById("linksContainer");
   container.innerHTML = "";
 
+  const now = new Date();
   const visible = [...links]
-    .filter((l) => l.active !== false && isSafeUrl(l.url))
+    .filter((l) => isLinkVisibleNow(l, now) && (l.type === "header" || isSafeUrl(l.url)))
     .sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
 
   for (const link of visible) {
+    if (link.type === "header") {
+      const heading = document.createElement("h2");
+      heading.className = "section-divider-title";
+      heading.textContent = link.title;
+      container.appendChild(heading);
+      continue;
+    }
+
+    const animCls = animationClass(link.animation);
+
     if (link.type === "featured" && link.image) {
       const card = document.createElement("article");
-      card.className = "featured-card";
+      card.className = `featured-card${animCls}`;
 
       const anchor = document.createElement("a");
       anchor.className = "featured-card-link";
@@ -265,7 +361,7 @@ function renderLinks(links) {
       container.appendChild(card);
     } else {
       const pill = document.createElement("article");
-      pill.className = "link-pill";
+      pill.className = `link-pill${animCls}`;
 
       const anchor = document.createElement("a");
       anchor.className = "link-pill-anchor";
@@ -332,53 +428,21 @@ function renderLinks(links) {
 function loadLocalOverrides() {
   let cfg = DEFAULT_SITE_CONFIG;
   let links = DEFAULT_LINKS;
+  let themes = DEFAULT_THEMES;
+  let schedules = DEFAULT_THEME_SCHEDULES;
   try {
     const savedCfg = localStorage.getItem(LOCAL_CONFIG_KEY);
     if (savedCfg) cfg = { ...DEFAULT_SITE_CONFIG, ...JSON.parse(savedCfg) };
     const savedLinks = localStorage.getItem(LOCAL_LINKS_KEY);
     if (savedLinks) links = JSON.parse(savedLinks);
+    const savedThemes = localStorage.getItem(LOCAL_THEMES_KEY);
+    if (savedThemes) themes = JSON.parse(savedThemes);
+    const savedSchedules = localStorage.getItem(LOCAL_SCHEDULES_KEY);
+    if (savedSchedules) schedules = JSON.parse(savedSchedules);
   } catch {
     // fallback defaults
   }
-  return { cfg, links };
-}
-
-async function initFirebaseAndHydrate() {
-  if (!isFirebaseConfigured()) {
-    const { cfg, links } = loadLocalOverrides();
-    renderProfile(cfg);
-    renderLinks(links);
-    recordSessionView();
-    return;
-  }
-
-  try {
-    const [{ initializeApp }, fs] = await Promise.all([
-      import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js"),
-      import("https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js")
-    ]);
-
-    const app = initializeApp(firebaseConfig);
-    db = fs.getFirestore(app);
-    firestoreMod = fs;
-
-    const [cfgSnap, linksSnap] = await Promise.all([
-      fs.getDoc(fs.doc(db, "site", "config")),
-      fs.getDocs(fs.query(fs.collection(db, "links"), fs.orderBy("order", "asc")))
-    ]);
-
-    if (cfgSnap.exists()) {
-      renderProfile({ ...DEFAULT_SITE_CONFIG, ...cfgSnap.data() });
-    }
-    if (!linksSnap.empty) {
-      const liveLinks = linksSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      renderLinks(liveLinks);
-    }
-  } catch (err) {
-    console.warn("Usando contenido por defecto (Firestore aún sin inicializar):", err?.message || err);
-  }
-
-  recordSessionView();
+  return { cfg, links, themes, schedules };
 }
 
 function recordSessionView() {
@@ -389,12 +453,66 @@ function recordSessionView() {
   }
 }
 
-// Render instantáneo (cero pantalla blanca) y luego sincronización live
-renderProfile(DEFAULT_SITE_CONFIG);
-renderLinks(DEFAULT_LINKS);
+async function bootPublicPage() {
+  // 1. Si el visitante entró por un link acortado (/slug), redirigir directo
+  const shortSlug = extractShortSlug();
+  if (shortSlug) {
+    await handleShortLinkRedirect(shortSlug);
+    return;
+  }
 
-document.getElementById("sharePageBtn")?.addEventListener("click", () => {
-  shareOrCopy(window.location.origin, "Uciron TCG — Links Oficiales", "page-share");
-});
+  // 2. Render instantáneo (cero pantalla blanca)
+  const initialResolved = resolveActiveTheme(DEFAULT_SITE_CONFIG, DEFAULT_THEMES, DEFAULT_THEME_SCHEDULES);
+  renderProfile(DEFAULT_SITE_CONFIG, initialResolved.theme);
+  renderLinks(DEFAULT_LINKS);
 
-initFirebaseAndHydrate();
+  document.getElementById("sharePageBtn")?.addEventListener("click", () => {
+    shareOrCopy(window.location.origin, "Uciron TCG — Links Oficiales", "page-share");
+  });
+
+  // 3. Hidratación live desde Firestore (o modo local)
+  const connected = await initFirestoreClient();
+  if (!connected || !db || !firestoreMod) {
+    const local = loadLocalOverrides();
+    const resolved = resolveActiveTheme(local.cfg, local.themes, local.schedules);
+    renderProfile(local.cfg, resolved.theme);
+    renderLinks(local.links);
+    recordSessionView();
+    return;
+  }
+
+  try {
+    const [cfgSnap, linksSnap, themesSnap, schedulesSnap] = await Promise.all([
+      firestoreMod.getDoc(firestoreMod.doc(db, "site", "config")),
+      firestoreMod.getDocs(firestoreMod.query(firestoreMod.collection(db, "links"), firestoreMod.orderBy("order", "asc"))),
+      firestoreMod.getDocs(firestoreMod.collection(db, "themes")).catch(() => null),
+      firestoreMod.getDocs(firestoreMod.collection(db, "theme_schedules")).catch(() => null)
+    ]);
+
+    const liveConfig = cfgSnap.exists()
+      ? { ...DEFAULT_SITE_CONFIG, ...cfgSnap.data() }
+      : DEFAULT_SITE_CONFIG;
+
+    const liveThemes = themesSnap && !themesSnap.empty
+      ? themesSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      : [];
+
+    const liveSchedules = schedulesSnap && !schedulesSnap.empty
+      ? schedulesSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      : [];
+
+    const resolved = resolveActiveTheme(liveConfig, liveThemes, liveSchedules);
+    renderProfile(liveConfig, resolved.theme);
+
+    if (!linksSnap.empty) {
+      const liveLinks = linksSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderLinks(liveLinks);
+    }
+  } catch (err) {
+    console.warn("Usando contenido por defecto:", err?.message || err);
+  }
+
+  recordSessionView();
+}
+
+bootPublicPage();

@@ -26,8 +26,19 @@
 <body data-theme="lavender">
   <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
   <div class="bg-orb bg-orb-2" aria-hidden="true"></div>
+  <div id="effectLayer" class="effect-layer" aria-hidden="true"></div>
 
-  <main class="link-page">
+  <!-- Pantalla instantánea para links acortados (/slug) -->
+  <section id="redirectOverlay" class="redirect-overlay" hidden>
+    <div class="redirect-card">
+      <img src="assets/logos/cirulo-logo-01.png" alt="Uciron TCG" class="redirect-logo" />
+      <h1 id="redirectTitle" class="redirect-title">Redirigiendo...</h1>
+      <p id="redirectSubtitle" class="redirect-sub">Te estamos llevando a tu destino de Uciron TCG</p>
+      <a id="redirectFallbackBtn" href="/" class="btn-brand" hidden>Ver todos los links de Uciron TCG</a>
+    </div>
+  </section>
+
+  <main id="publicMain" class="link-page">
     <div class="link-shell">
       <!-- Barra superior de acciones rápidas -->
       <div class="shell-topbar">
@@ -61,14 +72,14 @@
         <h1 id="profileHandle" class="profile-handle">@Uciron.tcg</h1>
         <p id="profileBio" class="profile-bio">Links principales de la tienda Uciron TCG</p>
 
-        <!-- Aviso destacado opcional editable desde /admin -->
+        <!-- Aviso destacado opcional (manual o automático por tema de temporada) -->
         <div id="announcementPill" class="announcement-pill" hidden></div>
 
         <!-- Íconos sociales superiores -->
         <nav id="socialRow" class="social-row" aria-label="Redes sociales principales"></nav>
       </header>
 
-      <!-- Lista de enlaces (destacado + botones) -->
+      <!-- Lista de enlaces (destacado + botones + secciones) -->
       <section id="linksContainer" class="links-stack" aria-label="Enlaces principales"></section>
 
       <!-- Pie de marca -->

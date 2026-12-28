@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin & Estadísticas — Uciron Links</title>
+  <title>Admin Pro — Uciron Links</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="apple-touch-icon" href="assets/favicon.png" />
@@ -22,7 +22,7 @@
     <div class="auth-card">
       <img src="assets/logos/cirulo-logo-01.png" alt="Uciron TCG" class="auth-logo" />
       <h1 class="auth-title">Panel Uciron Links</h1>
-      <p class="auth-subtitle">Estadísticas en tiempo real y editor de botones para <strong>links.ucirontcg.ar</strong></p>
+      <p class="auth-subtitle">Estadísticas, acortador de links, generador de QR y temas automáticos para <strong>links.ucirontcg.ar</strong></p>
 
       <div id="firebasePendingNotice" class="notice-box" hidden>
         <strong>Modo local / Firebase pendiente de vincular</strong>
@@ -54,7 +54,7 @@
       <div class="admin-header-inner">
         <div class="admin-brand">
           <img src="assets/logos/logo-02-negativo.png" alt="Uciron TCG" class="admin-logo" />
-          <span class="admin-badge" id="modeBadge">LIVE</span>
+          <span class="admin-badge" id="modeBadge">PRO · LIVE</span>
         </div>
 
         <div class="admin-header-actions">
@@ -66,11 +66,14 @@
     </header>
 
     <main class="admin-main">
-      <!-- Pestañas -->
+      <!-- Pestañas Pro -->
       <nav class="admin-tabs" role="tablist" aria-label="Secciones del panel">
         <button type="button" class="admin-tab active" data-tab="stats" role="tab" aria-selected="true">📊 Estadísticas</button>
         <button type="button" class="admin-tab" data-tab="links" role="tab" aria-selected="false">🔗 Mis Links</button>
-        <button type="button" class="admin-tab" data-tab="profile" role="tab" aria-selected="false">🎨 Perfil y Redes</button>
+        <button type="button" class="admin-tab" data-tab="themes" role="tab" aria-selected="false">🎨 Temas y Programación</button>
+        <button type="button" class="admin-tab" data-tab="shortener" role="tab" aria-selected="false">✂️ Acortador</button>
+        <button type="button" class="admin-tab" data-tab="qr" role="tab" aria-selected="false">📱 Generador QR</button>
+        <button type="button" class="admin-tab" data-tab="profile" role="tab" aria-selected="false">⚙️ Perfil y Redes</button>
       </nav>
 
       <!-- TAB 1: ESTADÍSTICAS -->
@@ -89,7 +92,6 @@
           </div>
         </div>
 
-        <!-- KPIs -->
         <div class="kpi-grid">
           <article class="kpi-card">
             <span class="kpi-label">Visitas a la página</span>
@@ -99,7 +101,7 @@
           <article class="kpi-card">
             <span class="kpi-label">Clics totales</span>
             <strong id="kpiClicks" class="kpi-value">0</strong>
-            <span class="kpi-hint">Botones + íconos sociales</span>
+            <span class="kpi-hint">Botones + sociales + acortador</span>
           </article>
           <article class="kpi-card">
             <span class="kpi-label">Tasa de clics (CTR)</span>
@@ -113,7 +115,6 @@
           </article>
         </div>
 
-        <!-- Gráfico diario -->
         <div class="admin-card">
           <div class="card-head">
             <h2>Evolución diaria</h2>
@@ -125,12 +126,11 @@
           <div id="dailyChart" class="daily-chart"></div>
         </div>
 
-        <!-- Desglose en 2 columnas -->
         <div class="stats-split">
           <div class="admin-card">
             <div class="card-head">
-              <h2>Clics por enlace</h2>
-              <span id="topLinkHint" class="muted-text">Ranking del período</span>
+              <h2>Clics por enlace y links cortos</h2>
+              <span class="muted-text">Ranking del período</span>
             </div>
             <div id="linksRanking" class="ranking-list"></div>
           </div>
@@ -157,8 +157,8 @@
       <section id="tab-links" class="tab-panel" hidden>
         <div class="section-toolbar">
           <div>
-            <h2 class="panel-heading">Tus botones y enlaces</h2>
-            <p class="muted-text">Editá, reordená o prendé/apagá links en vivo sin tocar código.</p>
+            <h2 class="panel-heading">Tus botones, secciones y programación</h2>
+            <p class="muted-text">Reordená, destacá con animaciones o programá horarios de aparición/vencimiento automático.</p>
           </div>
           <div class="toolbar-right">
             <button type="button" id="seedDefaultsBtn" class="btn-outline btn-sm">Cargar base inicial</button>
@@ -169,24 +169,126 @@
         <div id="adminLinksList" class="admin-links-list"></div>
       </section>
 
-      <!-- TAB 3: PERFIL Y REDES -->
+      <!-- TAB 3: TEMAS Y PROGRAMACIÓN AUTOMÁTICA -->
+      <section id="tab-themes" class="tab-panel" hidden>
+        <div id="activeThemeBanner" class="active-theme-banner"></div>
+
+        <div class="section-toolbar">
+          <div>
+            <h2 class="panel-heading">Cambiar diseño con 1 clic</h2>
+            <p class="muted-text">Elegí tu tema activo, editá los colores de cualquiera o creá uno nuevo a medida.</p>
+          </div>
+          <div class="toolbar-right">
+            <button type="button" id="newThemeBtn" class="btn-brand btn-sm">+ Crear tema propio</button>
+          </div>
+        </div>
+
+        <div id="themesGrid" class="themes-grid"></div>
+
+        <!-- Programación automática por fechas -->
+        <div class="admin-card" style="margin-top: 24px;">
+          <div class="card-head">
+            <div>
+              <h2>📅 Programación automática por fechas</h2>
+              <p class="muted-text">Ej: del 01/12 al 31/12 se activa automáticamente <strong>Navidad Uciron</strong> y el 01/01 vuelve solo a tu diseño habitual.</p>
+            </div>
+            <button type="button" id="newScheduleBtn" class="btn-brand btn-sm">+ Programar fecha</button>
+          </div>
+          <div id="schedulesList" class="admin-links-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ACORTADOR DE LINKS PROPIO -->
+      <section id="tab-shortener" class="tab-panel" hidden>
+        <div class="section-toolbar">
+          <div>
+            <h2 class="panel-heading">Acortador propio (<span id="shortDomainPreview">links.ucirontcg.ar</span>/tu-link)</h2>
+            <p class="muted-text">Creá enlaces cortos con tu dominio, medí sus clics en Estadísticas y generá su QR con 1 clic.</p>
+          </div>
+          <div class="toolbar-right">
+            <button type="button" id="newShortBtn" class="btn-brand btn-sm">+ Nuevo link corto</button>
+          </div>
+        </div>
+
+        <div id="shortLinksList" class="admin-links-list"></div>
+      </section>
+
+      <!-- TAB 5: GENERADOR DE QR CON MARCA -->
+      <section id="tab-qr" class="tab-panel" hidden>
+        <div class="qr-layout">
+          <div class="admin-card">
+            <div class="card-head">
+              <h2>Configurar código QR</h2>
+            </div>
+            <div class="admin-form">
+              <label>
+                <span>Elegir enlace rápido</span>
+                <select id="qrPresetSelect"></select>
+              </label>
+
+              <label>
+                <span>URL del código QR</span>
+                <input type="url" id="qrUrlInput" placeholder="https://links.ucirontcg.ar" value="https://links.ucirontcg.ar" />
+              </label>
+
+              <div class="form-row">
+                <label>
+                  <span>Color del QR</span>
+                  <div class="color-picker-row">
+                    <input type="color" id="qrFgColor" value="#1b1362" />
+                    <select id="qrFgPreset">
+                      <option value="#1b1362">Azul Marino Uciron (#1b1362)</option>
+                      <option value="#3e44fb">Azul Eléctrico (#3e44fb)</option>
+                      <option value="#c63ff2">Violeta Uciron (#c63ff2)</option>
+                      <option value="#0f1015">Negro Profundo (#0f1015)</option>
+                    </select>
+                  </div>
+                </label>
+
+                <label>
+                  <span>Color de fondo</span>
+                  <div class="color-picker-row">
+                    <input type="color" id="qrBgColor" value="#ffffff" />
+                    <select id="qrBgPreset">
+                      <option value="#ffffff">Blanco puro (Ideal imprenta)</option>
+                      <option value="#f2f1ff">Lavanda suave (#f2f1ff)</option>
+                    </select>
+                  </div>
+                </label>
+              </div>
+
+              <label class="checkbox-row">
+                <input type="checkbox" id="qrIncludeLogo" checked />
+                <span>Incluir espiral oficial de Uciron TCG en el centro (corrección alta nivel H)</span>
+              </label>
+
+              <div class="form-actions" style="justify-content: flex-start; flex-wrap: wrap;">
+                <button type="button" id="downloadQrPngBtn" class="btn-brand">⬇ Descargar PNG Alta Calidad (1024px)</button>
+                <button type="button" id="downloadQrSvgBtn" class="btn-outline">⬇ Descargar SVG (Imprenta)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-card qr-preview-card">
+            <h2 class="panel-heading" style="margin-bottom: 12px;">Vista previa lista para escanear</h2>
+            <div class="qr-canvas-frame">
+              <canvas id="qrCanvas" width="1024" height="1024"></canvas>
+            </div>
+            <p id="qrCaptionUrl" class="qr-caption-url">https://links.ucirontcg.ar</p>
+            <p class="muted-text" style="text-align:center;">Probá escanearlo directo desde la pantalla con la cámara de tu celular.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: PERFIL Y REDES -->
       <section id="tab-profile" class="tab-panel" hidden>
         <div class="admin-card form-card">
           <h2>Identidad, bio y redes superiores</h2>
           <form id="profileForm" class="admin-form">
-            <div class="form-row">
-              <label>
-                <span>Usuario / Título principal</span>
-                <input type="text" id="cfgHandle" maxlength="60" required placeholder="@Uciron.tcg" />
-              </label>
-              <label>
-                <span>Estilo visual</span>
-                <select id="cfgTheme">
-                  <option value="lavender">Lavanda Uciron (Claro — Estilo actual)</option>
-                  <option value="dark">Índigo Profundo Uciron (Oscuro)</option>
-                </select>
-              </label>
-            </div>
+            <label>
+              <span>Usuario / Título principal</span>
+              <input type="text" id="cfgHandle" maxlength="60" required placeholder="@Uciron.tcg" />
+            </label>
 
             <label>
               <span>Descripción / Bio</span>
@@ -194,7 +296,7 @@
             </label>
 
             <label>
-              <span>Aviso destacado superior (opcional — dejalo vacío para ocultar)</span>
+              <span>Aviso destacado manual (opcional — si está vacío se usa el del tema activo si tiene)</span>
               <input type="text" id="cfgAnnouncement" maxlength="180" placeholder="Ej: 20% OFF con transferencia en toda la tienda" />
             </label>
 
@@ -224,35 +326,48 @@
     </main>
   </div>
 
-  <!-- Modal Crear / Editar Link -->
+  <!-- MODAL 1: Crear / Editar Link (con Animación y Programación) -->
   <div id="linkModal" class="modal-backdrop" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="linkModalTitle">
       <div class="modal-head">
         <h3 id="linkModalTitle">Editar enlace</h3>
-        <button type="button" id="closeModalBtn" class="modal-close" aria-label="Cerrar">✕</button>
+        <button type="button" class="modal-close" data-close-modal="linkModal" aria-label="Cerrar">✕</button>
       </div>
       <form id="linkForm" class="admin-form">
         <input type="hidden" id="linkId" />
         <label>
-          <span>Título del botón *</span>
+          <span>Título *</span>
           <input type="text" id="linkTitle" maxlength="100" required placeholder="Ej: Tienda online de Uciron TCG" />
         </label>
         <label>
           <span>Subtítulo (opcional)</span>
-          <input type="text" id="linkSubtitle" maxlength="140" placeholder="Ej: Comunidad de WhatsApp · Gratis para sumarte" />
-        </label>
-        <label>
-          <span>URL de destino *</span>
-          <input type="url" id="linkUrl" maxlength="500" required placeholder="https://..." />
+          <input type="text" id="linkSubtitle" maxlength="140" placeholder="Ej: Sumate gratis al grupo de TDF" />
         </label>
         <div class="form-row">
           <label>
-            <span>Formato del botón</span>
+            <span>Formato</span>
             <select id="linkType">
               <option value="standard">Botón estándar (píldora)</option>
               <option value="featured">Tarjeta destacada con imagen</option>
+              <option value="header">Encabezado de sección (sin link)</option>
             </select>
           </label>
+          <label>
+            <span>Animación destacada (Pro)</span>
+            <select id="linkAnimation">
+              <option value="none">Ninguna</option>
+              <option value="shimmer">Brillo holográfico (Shimmer)</option>
+              <option value="pulse">Pulso suave</option>
+              <option value="bounce">Rebote sutil</option>
+              <option value="wiggle">Llamado de atención</option>
+            </select>
+          </label>
+        </div>
+        <label id="linkUrlWrap">
+          <span>URL de destino *</span>
+          <input type="url" id="linkUrl" maxlength="500" placeholder="https://..." />
+        </label>
+        <div class="form-row">
           <label>
             <span>Ícono lateral</span>
             <select id="linkIcon">
@@ -265,25 +380,188 @@
               <option value="link">Enlace genérico</option>
             </select>
           </label>
-        </div>
-        <div class="form-row">
           <label>
-            <span>Imagen (solo si es destacada)</span>
-            <input type="text" id="linkImage" maxlength="500" placeholder="assets/banner-tienda.jpg o https://..." />
-          </label>
-          <label>
-            <span>Badge opcional (ej: 20% OFF)</span>
+            <span>Badge opcional (ej: 20% OFF, NUEVO)</span>
             <input type="text" id="linkBadge" maxlength="32" placeholder="Opcional" />
           </label>
         </div>
+        <label>
+          <span>Imagen (solo para tarjeta destacada)</span>
+          <input type="text" id="linkImage" maxlength="500" placeholder="assets/banner-tienda.jpg o https://..." />
+        </label>
+
+        <div class="form-divider">⏰ Programación del enlace (opcional — Pro)</div>
+        <div class="form-row">
+          <label>
+            <span>Mostrar desde</span>
+            <input type="datetime-local" id="linkScheduleStart" />
+          </label>
+          <label>
+            <span>Ocultar automáticamente el</span>
+            <input type="datetime-local" id="linkScheduleEnd" />
+          </label>
+        </div>
+
         <label class="checkbox-row">
           <input type="checkbox" id="linkActive" checked />
           <span>Mostrar visible en la página pública</span>
         </label>
 
         <div class="form-actions">
-          <button type="button" id="cancelModalBtn" class="btn-outline">Cancelar</button>
+          <button type="button" class="btn-outline" data-close-modal="linkModal">Cancelar</button>
           <button type="submit" class="btn-brand">Guardar enlace</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Crear / Editar Tema Personalizable -->
+  <div id="themeModal" class="modal-backdrop" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="themeModalTitle">
+      <div class="modal-head">
+        <h3 id="themeModalTitle">Editar tema</h3>
+        <button type="button" class="modal-close" data-close-modal="themeModal" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="themeForm" class="admin-form">
+        <input type="hidden" id="themeId" />
+        <label>
+          <span>Nombre del tema *</span>
+          <input type="text" id="themeName" maxlength="50" required placeholder="Ej: Aniversario Uciron" />
+        </label>
+
+        <div class="theme-live-preview" id="themeLivePreview">
+          <span class="preview-handle">@Uciron.tcg</span>
+          <span class="preview-btn">Botón de ejemplo</span>
+        </div>
+
+        <div class="form-row">
+          <label><span>Fondo (inicio)</span><input type="color" id="themeBgStart" value="#dcd9ff" /></label>
+          <label><span>Fondo (fin)</span><input type="color" id="themeBgEnd" value="#f6e7ff" /></label>
+        </div>
+        <div class="form-row">
+          <label><span>Botones (inicio)</span><input type="color" id="themeBtnStart" value="#3e44fb" /></label>
+          <label><span>Botones (centro)</span><input type="color" id="themeBtnMid" value="#c63ff2" /></label>
+        </div>
+        <div class="form-row">
+          <label><span>Botones (fin)</span><input type="color" id="themeBtnEnd" value="#ff51ff" /></label>
+          <label><span>Borde y sombra</span><input type="color" id="themeBorderColor" value="#1b1362" /></label>
+        </div>
+        <div class="form-row">
+          <label><span>Texto principal</span><input type="color" id="themeTextColor" value="#1b1362" /></label>
+          <label><span>Texto secundario</span><input type="color" id="themeSubtextColor" value="#3c3478" /></label>
+        </div>
+        <div class="form-row">
+          <label>
+            <span>Efecto ambiental</span>
+            <select id="themeEffect">
+              <option value="none">Ninguno (Limpio)</option>
+              <option value="snow">❄ Nieve suave (Navidad / Invierno)</option>
+              <option value="sparkles">✦ Destellos sutiles (VIP / Sorteos)</option>
+              <option value="spooky">☾ Noche fantasma (Halloween)</option>
+            </select>
+          </label>
+          <label class="checkbox-row" style="align-self: end; padding-bottom: 8px;">
+            <input type="checkbox" id="themeIsDark" />
+            <span>Tema oscuro (usa logo negativo)</span>
+          </label>
+        </div>
+        <label>
+          <span>Aviso de temporada automático (opcional)</span>
+          <input type="text" id="themeSeasonBanner" maxlength="140" placeholder="Ej: ¡Felices Fiestas · Uciron TCG!" />
+        </label>
+
+        <div class="form-actions">
+          <button type="button" class="btn-outline" data-close-modal="themeModal">Cancelar</button>
+          <button type="submit" class="btn-brand">Guardar tema</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Crear / Editar Regla de Programación de Tema -->
+  <div id="scheduleModal" class="modal-backdrop" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="scheduleModalTitle">
+      <div class="modal-head">
+        <h3 id="scheduleModalTitle">Programar cambio automático de diseño</h3>
+        <button type="button" class="modal-close" data-close-modal="scheduleModal" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="scheduleForm" class="admin-form">
+        <input type="hidden" id="scheduleId" />
+        <label>
+          <span>Nombre de la campaña / temporada *</span>
+          <input type="text" id="scheduleName" maxlength="60" required placeholder="Ej: Temporada Navideña" />
+        </label>
+        <label>
+          <span>Tema a aplicar automáticamente *</span>
+          <select id="scheduleThemeId" required></select>
+        </label>
+        <div class="form-row">
+          <label>
+            <span>Desde *</span>
+            <input type="date" id="scheduleStartDate" required />
+          </label>
+          <label>
+            <span>Hasta *</span>
+            <input type="date" id="scheduleEndDate" required />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            <span>Prioridad (si coinciden dos fechas, gana el número mayor)</span>
+            <input type="number" id="schedulePriority" min="0" max="100" value="10" />
+          </label>
+          <div style="display:flex; flex-direction:column; gap:8px; justify-content:flex-end;">
+            <label class="checkbox-row">
+              <input type="checkbox" id="scheduleRepeatYearly" checked />
+              <span>Repetir todos los años</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="scheduleActive" checked />
+              <span>Regla activa</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-outline" data-close-modal="scheduleModal">Cancelar</button>
+          <button type="submit" class="btn-brand">Guardar programación</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Crear / Editar Link Acortado -->
+  <div id="shortModal" class="modal-backdrop" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="shortModalTitle">
+      <div class="modal-head">
+        <h3 id="shortModalTitle">Nuevo link acortado</h3>
+        <button type="button" class="modal-close" data-close-modal="shortModal" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="shortForm" class="admin-form">
+        <input type="hidden" id="shortIsEdit" value="0" />
+        <label>
+          <span>Slug corto * (ej: torneo, wp, tolhuin — solo minúsculas, números y guiones)</span>
+          <div class="slug-input-wrap">
+            <span class="slug-prefix" id="slugPrefixText">links.ucirontcg.ar/</span>
+            <input type="text" id="shortSlug" maxlength="50" required pattern="[a-z0-9][a-z0-9\-]{0,49}" placeholder="torneo" />
+          </div>
+        </label>
+        <label>
+          <span>Nombre descriptivo (para tus estadísticas) *</span>
+          <input type="text" id="shortTitle" maxlength="100" required placeholder="Ej: Inscripción Torneo Tolhuin" />
+        </label>
+        <label>
+          <span>URL larga de destino *</span>
+          <input type="url" id="shortTargetUrl" maxlength="800" required placeholder="https://..." />
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="shortActive" checked />
+          <span>Redirección activa</span>
+        </label>
+
+        <div class="form-actions">
+          <button type="button" class="btn-outline" data-close-modal="shortModal">Cancelar</button>
+          <button type="submit" class="btn-brand">Guardar link corto</button>
         </div>
       </form>
     </div>
