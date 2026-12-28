@@ -1490,6 +1490,11 @@ function showDashboard(emailLabel, modeLabel) {
   loadAllAdminData();
 }
 
+function onEl(id, evt, fn) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener(evt, fn);
+}
+
 function bindUiEvents() {
   document.querySelectorAll(".admin-tab").forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
@@ -1509,54 +1514,57 @@ function bindUiEvents() {
     });
   });
 
-  document.getElementById("refreshStatsBtn").addEventListener("click", loadAllAdminData);
-  document.getElementById("exportCsvBtn").addEventListener("click", exportStatsCsv);
+  onEl("refreshStatsBtn", "click", loadAllAdminData);
+  onEl("exportCsvBtn", "click", exportStatsCsv);
 
   // Links
-  document.getElementById("addLinkBtn").addEventListener("click", () => openLinkModal(null));
-  document.getElementById("seedDefaultsBtn").addEventListener("click", seedDefaultData);
-  document.getElementById("linkType").addEventListener("change", syncLinkTypeFields);
-  document.getElementById("linkForm").addEventListener("submit", saveLinkFromModal);
+  onEl("addLinkBtn", "click", () => openLinkModal(null));
+  onEl("seedDefaultsBtn", "click", seedDefaultData);
+  onEl("linkType", "change", syncLinkTypeFields);
+  onEl("linkForm", "submit", saveLinkFromModal);
 
   // Temas & Programación
-  document.getElementById("newThemeBtn").addEventListener("click", () => openThemeModal(null));
-  document.getElementById("themeForm").addEventListener("submit", saveThemeFromModal);
+  onEl("newThemeBtn", "click", () => openThemeModal(null));
+  onEl("themeForm", "submit", saveThemeFromModal);
   ["themeBgStart", "themeBgEnd", "themeBtnStart", "themeBtnMid", "themeBtnEnd", "themeBorderColor", "themeTextColor"]
-    .forEach((id) => document.getElementById(id).addEventListener("input", updateThemeModalPreview));
+    .forEach((id) => onEl(id, "input", updateThemeModalPreview));
 
-  document.getElementById("newScheduleBtn").addEventListener("click", () => openScheduleModal(null));
-  document.getElementById("scheduleForm").addEventListener("submit", saveScheduleFromModal);
+  onEl("newScheduleBtn", "click", () => openScheduleModal(null));
+  onEl("scheduleForm", "submit", saveScheduleFromModal);
 
   // Acortador
-  document.getElementById("newShortBtn").addEventListener("click", () => openShortModal(null));
-  document.getElementById("shortForm").addEventListener("submit", saveShortFromModal);
+  onEl("newShortBtn", "click", () => openShortModal(null));
+  onEl("shortForm", "submit", saveShortFromModal);
 
   // QR
-  document.getElementById("qrPresetSelect").addEventListener("change", (e) => {
+  onEl("qrPresetSelect", "change", (e) => {
     if (e.target.value !== "__custom__") {
-      document.getElementById("qrUrlInput").value = e.target.value;
+      const inp = document.getElementById("qrUrlInput");
+      if (inp) inp.value = e.target.value;
       renderQrCode();
     }
   });
-  document.getElementById("qrFgPreset").addEventListener("change", (e) => {
-    document.getElementById("qrFgColor").value = e.target.value;
+  onEl("qrFgPreset", "change", (e) => {
+    const inp = document.getElementById("qrFgColor");
+    if (inp) inp.value = e.target.value;
     renderQrCode();
   });
-  document.getElementById("qrBgPreset").addEventListener("change", (e) => {
-    document.getElementById("qrBgColor").value = e.target.value;
+  onEl("qrBgPreset", "change", (e) => {
+    const inp = document.getElementById("qrBgColor");
+    if (inp) inp.value = e.target.value;
     renderQrCode();
   });
   ["qrUrlInput", "qrFgColor", "qrBgColor", "qrIncludeLogo"].forEach((id) => {
-    document.getElementById(id).addEventListener("input", renderQrCode);
-    document.getElementById(id).addEventListener("change", renderQrCode);
+    onEl(id, "input", renderQrCode);
+    onEl(id, "change", renderQrCode);
   });
-  document.getElementById("downloadQrPngBtn").addEventListener("click", downloadQrPng);
-  document.getElementById("downloadQrSvgBtn").addEventListener("click", downloadQrSvg);
+  onEl("downloadQrPngBtn", "click", downloadQrPng);
+  onEl("downloadQrSvgBtn", "click", downloadQrSvg);
 
   // Perfil
-  document.getElementById("profileForm").addEventListener("submit", saveProfile);
+  onEl("profileForm", "submit", saveProfile);
 
-  document.getElementById("signOutBtn").addEventListener("click", async () => {
+  onEl("signOutBtn", "click", async () => {
     if (isDemoMode) {
       isDemoMode = false;
       document.getElementById("adminApp").hidden = true;
@@ -1570,26 +1578,33 @@ function bindUiEvents() {
 }
 
 async function bootAdmin() {
-  bindUiEvents();
+  try {
+    bindUiEvents();
+  } catch (err) {
+    console.warn("Aviso al inicializar UI:", err);
+  }
 
   const demoBtn = document.getElementById("enterDemoBtn");
   const googleBtn = document.getElementById("googleSignInBtn");
   const pendingNotice = document.getElementById("firebasePendingNotice");
   const isLocalHost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
 
-  // En localhost habilitamos botón demo para pruebas rápidas sin romper seguridad en producción
   if (!isFirebaseConfigured() || isLocalHost) {
-    demoBtn.hidden = false;
-    demoBtn.addEventListener("click", () => {
-      isDemoMode = true;
-      showDashboard("Modo Demo Local", "PRO · DEMO");
-    });
+    if (demoBtn) {
+      demoBtn.hidden = false;
+      demoBtn.addEventListener("click", () => {
+        isDemoMode = true;
+        showDashboard("Modo Demo Local", "PRO · DEMO");
+      });
+    }
   }
 
   if (!isFirebaseConfigured()) {
-    pendingNotice.hidden = false;
-    googleBtn.disabled = true;
-    googleBtn.style.opacity = "0.55";
+    if (pendingNotice) pendingNotice.hidden = false;
+    if (googleBtn) {
+      googleBtn.disabled = true;
+      googleBtn.style.opacity = "0.55";
+    }
     return;
   }
 
@@ -1606,15 +1621,52 @@ async function bootAdmin() {
     db = fsPkg.getFirestore(app);
     fsMod = fsPkg;
 
-    googleBtn.addEventListener("click", async () => {
-      document.getElementById("authError").hidden = true;
-      try {
-        const provider = new authPkg.GoogleAuthProvider();
-        await authPkg.signInWithPopup(auth, provider);
-      } catch (err) {
-        showAuthError(`Error al iniciar sesión: ${err?.message || err}`);
+    // Mantener la sesión guardada en el navegador (evita que se cierre sola)
+    try {
+      await authPkg.setPersistence(auth, authPkg.browserLocalPersistence);
+    } catch (persErr) {
+      console.warn("Persistencia local no disponible:", persErr?.message || persErr);
+    }
+
+    // Procesar retorno de redirect si se usó fallback sin popup
+    try {
+      await authPkg.getRedirectResult(auth);
+    } catch (redirErr) {
+      if (redirErr?.code) {
+        showAuthError(`Error de acceso (${redirErr.code}): ${redirErr.message}`);
       }
-    });
+    }
+
+    if (googleBtn) {
+      googleBtn.addEventListener("click", async () => {
+        const errBox = document.getElementById("authError");
+        if (errBox) errBox.hidden = true;
+        const originalText = googleBtn.innerHTML;
+        googleBtn.disabled = true;
+        googleBtn.textContent = "Conectando con Google...";
+
+        try {
+          const provider = new authPkg.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: "select_account" });
+          await authPkg.signInWithPopup(auth, provider);
+        } catch (err) {
+          const code = err?.code || "";
+          if (code === "auth/popup-blocked") {
+            const provider = new authPkg.GoogleAuthProvider();
+            await authPkg.signInWithRedirect(auth, provider);
+            return;
+          }
+          if (code === "auth/unauthorized-domain") {
+            showAuthError(`El dominio "${window.location.hostname}" todavía no está autorizado en Firebase Console → Authentication → Settings → Authorized domains.`);
+          } else if (code !== "auth/popup-closed-by-user") {
+            showAuthError(`No se pudo iniciar sesión (${code || "error"}): ${err?.message || err}`);
+          }
+        } finally {
+          googleBtn.disabled = false;
+          googleBtn.innerHTML = originalText;
+        }
+      });
+    }
 
     authPkg.onAuthStateChanged(auth, async (user) => {
       if (isDemoMode) return;
