@@ -169,8 +169,8 @@ export const DEFAULT_THEMES = [
   {
     id: "navidad",
     name: "Navidad Uciron",
-    bgStart: "#0c2b1e",
-    bgEnd: "#170b18",
+    bgStart: "#14452f",
+    bgEnd: "#0c2419",
     btnStart: "#b91c1c",
     btnMid: "#dc2626",
     btnEnd: "#d97706",

@@ -37,7 +37,7 @@ body[data-theme="dark"] {
   --text-secondary: #d7d4f2;
   --text-muted: #9e9ac2;
   --icon-pill-bg: rgba(255, 255, 255, 0.1);
-  --icon-pill-hover: rgba(198, 63, 242, 0.28);
+  --icon-pill-hover: rgba(255, 255, 255, 0.2);
   --social-color: #ffffff;
   --card-border: #c63ff2;
   --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
@@ -173,6 +173,10 @@ body {
   transform: translateY(-1px);
 }
 
+body[data-theme="dark"] .icon-pill:hover {
+  color: var(--card-border);
+}
+
 .icon-pill-subtle {
   opacity: 0.42;
 }
@@ -207,8 +211,8 @@ body {
 }
 
 body[data-theme="dark"] .avatar-ring {
-  border-color: var(--uc-purple);
-  box-shadow: 0 8px 26px rgba(198, 63, 242, 0.34);
+  border-color: var(--card-border);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.36);
 }
 
 .avatar-img {
@@ -240,12 +244,12 @@ body[data-theme="dark"] .avatar-ring {
   margin-top: 12px;
   padding: 6px 14px;
   border-radius: 999px;
-  background: var(--uc-navy);
+  background: rgba(15, 16, 21, 0.72);
   color: #ffffff;
   font-size: 0.84rem;
   letter-spacing: 0.02em;
-  border: 1.5px solid var(--uc-purple);
-  box-shadow: 0 4px 14px rgba(27, 19, 98, 0.16);
+  border: 1.5px solid var(--card-border);
+  box-shadow: 0 4px 14px rgba(15, 16, 21, 0.2);
 }
 
 .social-row {
@@ -276,7 +280,7 @@ body[data-theme="dark"] .avatar-ring {
 
 body[data-theme="dark"] .social-icon-btn {
   background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(198, 63, 242, 0.35);
+  border-color: rgba(255, 255, 255, 0.24);
 }
 
 .social-icon-btn:hover {
@@ -287,8 +291,9 @@ body[data-theme="dark"] .social-icon-btn {
 }
 
 body[data-theme="dark"] .social-icon-btn:hover {
-  color: var(--uc-pink);
-  border-color: var(--uc-pink);
+  color: var(--card-border);
+  border-color: var(--card-border);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
 }
 
 /* =========================================================

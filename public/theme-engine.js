@@ -102,34 +102,44 @@ export function isLinkVisibleNow(link, now = new Date()) {
 
 /**
  * Aplica los colores, modo de logo y efectos ambientales de un tema a la página pública.
+ * Se escriben en `document.body.style` para prevalecer siempre sobre `body[data-theme="dark"]`.
  */
 export function applyThemeToDocument(theme) {
   if (!theme) return;
-  const root = document.documentElement;
+  const target = document.body;
   const isDark = Boolean(theme.isDark);
+  const border = theme.borderColor || (isDark ? "#c63ff2" : "#1b1362");
 
-  document.body.dataset.theme = isDark ? "dark" : "lavender";
+  target.dataset.theme = isDark ? "dark" : "lavender";
 
-  root.style.setProperty("--bg-page", `linear-gradient(165deg, ${theme.bgStart} 0%, ${theme.bgEnd} 100%)`);
-  root.style.setProperty("--uc-grad", `linear-gradient(100deg, ${theme.btnStart} 0%, ${theme.btnMid || theme.btnStart} 55%, ${theme.btnEnd} 100%)`);
-  root.style.setProperty("--text-primary", theme.textColor || (isDark ? "#ffffff" : "#1b1362"));
-  root.style.setProperty("--text-secondary", theme.subtextColor || (isDark ? "#d7d4f2" : "#3c3478"));
-  root.style.setProperty("--social-color", theme.textColor || (isDark ? "#ffffff" : "#1b1362"));
-  root.style.setProperty("--card-border", theme.borderColor || (isDark ? "#c63ff2" : "#1b1362"));
-  root.style.setProperty(
+  target.style.setProperty("--bg-page", `linear-gradient(165deg, ${theme.bgStart} 0%, ${theme.bgEnd} 100%)`);
+  target.style.setProperty("--uc-grad", `linear-gradient(100deg, ${theme.btnStart} 0%, ${theme.btnMid || theme.btnStart} 55%, ${theme.btnEnd} 100%)`);
+  target.style.setProperty("--text-primary", theme.textColor || (isDark ? "#ffffff" : "#1b1362"));
+  target.style.setProperty("--text-secondary", theme.subtextColor || (isDark ? "#d7d4f2" : "#3c3478"));
+  target.style.setProperty("--social-color", theme.textColor || (isDark ? "#ffffff" : "#1b1362"));
+  target.style.setProperty("--card-border", border);
+  target.style.setProperty("--surface-shell", isDark ? "rgba(10, 12, 18, 0.36)" : "rgba(255, 255, 255, 0.42)");
+  target.style.setProperty("--surface-shell-border", isDark ? "rgba(255, 255, 255, 0.16)" : "rgba(27, 19, 98, 0.12)");
+  target.style.setProperty(
+    "--avatar-ring-bg",
+    isDark
+      ? `radial-gradient(circle at 30% 25%, ${theme.bgStart} 0%, ${theme.bgEnd} 100%)`
+      : "radial-gradient(circle at 30% 25%, #ffffff 0%, #e5e8ff 58%, #f2d9ff 100%)"
+  );
+  target.style.setProperty(
     "--card-shadow",
     isDark
       ? `0 8px 24px rgba(0, 0, 0, 0.36)`
-      : `4px 4px 0 ${theme.borderColor || "#1b1362"}`
+      : `4px 4px 0 ${border}`
   );
-  root.style.setProperty(
+  target.style.setProperty(
     "--card-shadow-hover",
     isDark
       ? `0 12px 30px rgba(0, 0, 0, 0.48)`
-      : `4px 7px 0 ${theme.borderColor || "#1b1362"}`
+      : `4px 7px 0 ${border}`
   );
-  root.style.setProperty("--orb-1-color", theme.btnStart || "#3e44fb");
-  root.style.setProperty("--orb-2-color", theme.btnEnd || "#c63ff2");
+  target.style.setProperty("--orb-1-color", theme.btnStart || "#3e44fb");
+  target.style.setProperty("--orb-2-color", theme.btnEnd || "#c63ff2");
 
   const avatarEl = document.getElementById("profileAvatar");
   const footerLogo = document.getElementById("footerLogo");
